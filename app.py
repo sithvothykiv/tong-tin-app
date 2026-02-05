@@ -13,203 +13,180 @@ def tong_tin_calculation(
     amount,
     number_of_stay,
     number_of_gone,
-    rate_amount=None,
-    rate_diff=None
+    rate
 ):
+    """
+    Calculate totals.
+
+    Parameters:
+      amount: base amount per stay (Decimal or numeric)
+      number_of_stay: integer
+      number_of_gone: integer
+      rate: the per-unit rate for gone persons (user provides this)
+
+    Returns a dict with:
+      amount, rate, stay_total, gone_total, total, net_total
+      where total = stay_total + gone_total
+      and net_total = total - amount  # total minus base amount
+    """
     amount = D(amount)
 
-    # Determine gone rate
-    if rate_amount is not None:
-        gone_rate = D(rate_amount)
-    elif rate_diff is not None:
-        gone_rate = amount - D(rate_diff)
-    else:
-        raise ValueError("Either rate_amount or rate_diff must be provided")
+    if rate is None:
+        raise ValueError("rate must be provided")
+    rate = D(amount - rate)
 
-    stay_total = money(D(number_of_stay) * amount)
-    gone_total = money(D(number_of_gone) * gone_rate)
+    stay_total = money(D(number_of_stay) * rate)
+    gone_total = money(D(number_of_gone) * amount)
 
-    total = money(stay_total + gone_total - amount)
+    total = money(stay_total + gone_total)
+    net_total = money(total - amount)
 
     return {
         "amount": money(amount),
-        "gone_rate": money(gone_rate),
+        "rate": money(rate),
         "stay_total": stay_total,
         "gone_total": gone_total,
-        "grand_total": total
+        "total": total,
+        "net_total": net_total,
     }
 
 # -------------------------
 # Simple Tkinter UI
 # -------------------------
 if __name__ == "__main__":
-    # Try to start the Tkinter GUI. If Tkinter is unavailable or fails to initialize
-    # (common on macOS when Tcl/Tk versions mismatch), fall back to a simple CLI mode.
+    # Use PyQt5 for a small, clean GUI. If PyQt5 is missing, show a helpful message.
+    # Prefer PyQt6, fall back to PyQt5. If neither is installed, print install hints.
     try:
-        import tkinter as tk
-        from tkinter import ttk, messagebox
+        from PyQt6 import QtWidgets  # type: ignore
+        from PyQt6.QtWidgets import (
+            QApplication, QWidget, QLabel, QLineEdit, QRadioButton,
+            QPushButton, QGridLayout, QHBoxLayout, QMessageBox
+        )
+        PYQT_VERSION = 6
+    except Exception:
+        try:
+            from PyQt5 import QtWidgets  # type: ignore
+            from PyQt5.QtWidgets import (
+                QApplication, QWidget, QLabel, QLineEdit, QRadioButton,
+                QPushButton, QGridLayout, QHBoxLayout, QMessageBox
+            )
+            PYQT_VERSION = 5
+        except Exception:
+            print("PyQt6 or PyQt5 is required to run the GUI. Install with:")
+            print("  python3 -m pip install pyqt6")
+            print("or")
+            print("  python3 -m pip install pyqt5")
+            raise
+    import sys
 
-        def on_rate_type_change():
-            if rate_type.get() == "amount":
-                rate_label.config(text="Gone Rate (rate_amount)")
-            else:
-                rate_label.config(text="Rate Difference (rate_diff)")
+    class MainWindow(QWidget):
+        def __init__(self):
+            super().__init__()
+            self.setWindowTitle("Tong Tin Calculator")
+            self.setFixedSize(420, 300)
 
-        def calculate():
+            layout = QGridLayout()
+
+            # inputs
+            layout.addWidget(QLabel("ក្បាល:"), 0, 0)
+            self.amount_edit = QLineEdit("20")
+            layout.addWidget(self.amount_edit, 0, 1)
+
+            layout.addWidget(QLabel("ចំនួនអ្នកបានដេញ:"), 1, 0)
+            self.gone_edit = QLineEdit("")
+            layout.addWidget(self.gone_edit, 1, 1)
+
+            layout.addWidget(QLabel("ចំនួនអ្នកនៅរស់:"), 2, 0)
+            self.stay_edit = QLineEdit("")
+            layout.addWidget(self.stay_edit, 2, 1)
+
+            # single rate input (user provides the gone rate directly)
+            layout.addWidget(QLabel("អត្រាការប្រាក់:"), 3, 0)
+            self.rate_edit = QLineEdit("")
+            layout.addWidget(self.rate_edit, 3, 1)
+
+            # buttons (make them larger for easier tapping)
+            self.calc_btn = QPushButton("គណនា")
+            self.calc_btn.clicked.connect(self.calculate)
+            # slightly larger primary button
             try:
-                a = D(amount_var.get())
-                stays = int(stay_var.get())
-                gone = int(gone_var.get())
-                r_val = rate_var.get()
-                if rate_type.get() == "amount":
-                    if r_val == "":
-                        raise ValueError("Provide gone rate value")
-                    res = tong_tin_calculation(
-                        amount=a,
-                        number_of_stay=stays,
-                        number_of_gone=gone,
-                        rate_amount=D(r_val),
-                    )
-                else:
-                    if r_val == "":
-                        raise ValueError("Provide rate difference value")
-                    res = tong_tin_calculation(
-                        amount=a,
-                        number_of_stay=stays,
-                        number_of_gone=gone,
-                        rate_diff=D(r_val),
-                    )
-            except Exception as e:
-                messagebox.showerror("Input error", str(e))
-                return
-
-            # display results
-            amount_val.config(text=f"{res['amount']}")
-            gone_rate_val.config(text=f"{res['gone_rate']}")
-            stay_total_val.config(text=f"{res['stay_total']}")
-            gone_total_val.config(text=f"{res['gone_total']}")
-            grand_total_val.config(text=f"{res['grand_total']}")
-
-        def clear():
-            amount_var.set("")
-            stay_var.set("")
-            gone_var.set("")
-            rate_var.set("")
-            amount_val.config(text="-")
-            gone_rate_val.config(text="-")
-            stay_total_val.config(text="-")
-            gone_total_val.config(text="-")
-            grand_total_val.config(text="-")
-
-        root = tk.Tk()
-        root.title("Tong Tin Calculator")
-        root.geometry("380x320")
-        root.resizable(False, False)
-
-        frm = ttk.Frame(root, padding=12)
-        frm.pack(fill=tk.BOTH, expand=True)
-
-        # inputs
-        amount_var = tk.StringVar(value="20")
-        stay_var = tk.StringVar(value="21")
-        gone_var = tk.StringVar(value="37")
-        rate_var = tk.StringVar(value="2.6")
-        rate_type = tk.StringVar(value="diff")
-
-        ttk.Label(frm, text="Base Amount:").grid(column=0, row=0, sticky=tk.W)
-        ttk.Entry(frm, textvariable=amount_var, width=20).grid(column=1, row=0, sticky=tk.E)
-
-        ttk.Label(frm, text="Number of Stay:").grid(column=0, row=1, sticky=tk.W)
-        ttk.Entry(frm, textvariable=stay_var, width=20).grid(column=1, row=1, sticky=tk.E)
-
-        ttk.Label(frm, text="Number of Gone:").grid(column=0, row=2, sticky=tk.W)
-        ttk.Entry(frm, textvariable=gone_var, width=20).grid(column=1, row=2, sticky=tk.E)
-
-        # rate type
-        ttk.Label(frm, text="Rate type:").grid(column=0, row=3, sticky=tk.W)
-        rb_frame = ttk.Frame(frm)
-        rb_frame.grid(column=1, row=3, sticky=tk.E)
-        ttk.Radiobutton(rb_frame, text="Rate Amount", variable=rate_type, value="amount", command=on_rate_type_change).pack(side=tk.LEFT)
-        ttk.Radiobutton(rb_frame, text="Rate Diff", variable=rate_type, value="diff", command=on_rate_type_change).pack(side=tk.LEFT)
-
-        rate_label = ttk.Label(frm, text="Rate Difference (rate_diff)")
-        rate_label.grid(column=0, row=4, sticky=tk.W)
-        ttk.Entry(frm, textvariable=rate_var, width=20).grid(column=1, row=4, sticky=tk.E)
-
-        # buttons
-        btn_frame = ttk.Frame(frm)
-        btn_frame.grid(column=0, row=5, columnspan=2, pady=(10, 6))
-        ttk.Button(btn_frame, text="Calculate", command=calculate).pack(side=tk.LEFT, padx=(0, 8))
-        ttk.Button(btn_frame, text="Clear", command=clear).pack(side=tk.LEFT)
-
-        sep = ttk.Separator(frm, orient=tk.HORIZONTAL)
-        sep.grid(column=0, row=6, columnspan=2, sticky=(tk.E, tk.W), pady=8)
-
-        # results
-        ttk.Label(frm, text="Base Amount:").grid(column=0, row=7, sticky=tk.W)
-        amount_val = ttk.Label(frm, text="-")
-        amount_val.grid(column=1, row=7, sticky=tk.E)
-
-        ttk.Label(frm, text="Gone Rate:").grid(column=0, row=8, sticky=tk.W)
-        gone_rate_val = ttk.Label(frm, text="-")
-        gone_rate_val.grid(column=1, row=8, sticky=tk.E)
-
-        ttk.Label(frm, text="Stay Total:").grid(column=0, row=9, sticky=tk.W)
-        stay_total_val = ttk.Label(frm, text="-")
-        stay_total_val.grid(column=1, row=9, sticky=tk.E)
-
-        ttk.Label(frm, text="Gone Total:").grid(column=0, row=10, sticky=tk.W)
-        gone_total_val = ttk.Label(frm, text="-")
-        gone_total_val.grid(column=1, row=10, sticky=tk.E)
-
-        ttk.Label(frm, text="Grand Total:").grid(column=0, row=11, sticky=tk.W)
-        grand_total_val = ttk.Label(frm, text="-")
-        grand_total_val.grid(column=1, row=11, sticky=tk.E)
-
-        # small padding for all children
-        for child in frm.winfo_children():
-            try:
-                child.grid_configure(padx=6, pady=4)
+                self.calc_btn.setMinimumSize(120, 38)
             except Exception:
                 pass
 
-        on_rate_type_change()
-        root.mainloop()
+            self.clear_btn = QPushButton("លុប")
+            self.clear_btn.clicked.connect(self.clear)
+            try:
+                self.clear_btn.setMinimumSize(90, 38)
+            except Exception:
+                pass
 
-    except Exception as gui_error:
-        # Tkinter failed to initialize (common on some macOS setups). Provide a
-        # clear message and fall back to a terminal-based input mode so the
-        # tool remains usable.
-        print("Tkinter GUI unavailable:", gui_error)
-        print()
-        print("Falling back to terminal mode. You can still run calculations here.")
+            btn_box = QHBoxLayout()
+            btn_box.addWidget(self.calc_btn)
+            btn_box.addWidget(self.clear_btn)
+            # place buttons on row 4 so they don't overlap with results
+            layout.addLayout(btn_box, 4, 0, 1, 2)
 
-        def prompt(prompt_text, default=None):
-            if default is None:
-                inp = input(f"{prompt_text}: ")
-            else:
-                inp = input(f"{prompt_text} [{default}]: ")
-                if inp.strip() == "":
-                    inp = str(default)
-            return inp
+            # results
+            layout.addWidget(QLabel("ក្បាល:"), 5, 0)
+            self.amount_val = QLabel("-")
+            layout.addWidget(self.amount_val, 5, 1)
 
-        try:
-            a = D(prompt("Base amount", "20"))
-            stays = int(prompt("Number of stay", "21"))
-            gone = int(prompt("Number of gone", "37"))
-            rt = prompt("Rate type (amount/diff)", "diff").strip().lower()
-            r_val = prompt("Rate value", "2.6")
+            layout.addWidget(QLabel("សរុបដេញបាន:"), 6, 0)
+            self.total_val = QLabel("-")
+            layout.addWidget(self.total_val, 6, 1)
 
-            if rt == "amount":
-                result = tong_tin_calculation(amount=a, number_of_stay=stays, number_of_gone=gone, rate_amount=D(r_val))
-            else:
-                result = tong_tin_calculation(amount=a, number_of_stay=stays, number_of_gone=gone, rate_diff=D(r_val))
+            layout.addWidget(QLabel("សរុបដេញបាន - ក្បាល:"), 7, 0)
+            self.net_total_val = QLabel("-")
+            layout.addWidget(self.net_total_val, 7, 1)
 
-            print("=== Tong Tin Result ===")
-            print(f"Base Amount : {result['amount']}")
-            print(f"Gone Rate   : {result['gone_rate']}")
-            print(f"Stay Total  : {result['stay_total']}")
-            print(f"Gone Total  : {result['gone_total']}")
-            print(f"Grand Total : {result['grand_total']}")
-        except Exception as e:
-            print("Error during terminal calculation:", e)
+            self.setLayout(layout)
+
+        def calculate(self):
+            try:
+                a = D(self.amount_edit.text())
+                stays = int(self.stay_edit.text())
+                gone = int(self.gone_edit.text())
+                r_val = self.rate_edit.text()
+
+                if r_val == "":
+                    raise ValueError("Provide rate value")
+                res = tong_tin_calculation(
+                    amount=a,
+                    number_of_stay=stays,
+                    number_of_gone=gone,
+                    rate=D(r_val),
+                )
+
+            except Exception as e:
+                QMessageBox.critical(self, "Input error", str(e))
+                return
+
+            self.amount_val.setText(f"{res['amount']}")
+            # self.gone_rate_val.setText(f"{res['rate']}")
+            # self.stay_total_val.setText(f"{res['stay_total']}")
+            # self.gone_total_val.setText(f"{res['gone_total']}")
+            self.total_val.setText(f"{res['total']}")
+            self.net_total_val.setText(f"{res['net_total']}")
+
+        def clear(self):
+            self.amount_edit.clear()
+            self.stay_edit.clear()
+            self.gone_edit.clear()
+            self.rate_edit.clear()
+            self.amount_val.setText("-")
+            # self.gone_rate_val.setText("-")
+            # self.stay_total_val.setText("-")
+            # self.gone_total_val.setText("-")
+            self.total_val.setText("-")
+            self.net_total_val.setText("-")
+
+    app = QApplication([])
+    win = MainWindow()
+    win.show()
+    # exec vs exec_ compatibility
+    if PYQT_VERSION == 6:
+        exit_code = app.exec()
+    else:
+        exit_code = app.exec_()
+    sys.exit(exit_code)
