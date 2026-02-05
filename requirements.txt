@@ -1,0 +1,4 @@
+# Preferred: PyQt6. PyQt5 is supported as a fallback in app.py.
+pyqt6>=6.5
+# If pyqt6 is not available on your platform, try pyqt5 instead:
+# pyqt5>=5.15
