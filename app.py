@@ -41,6 +41,10 @@ def tong_tin_calculation(
     total = money(stay_total + gone_total)
     net_total = money(total - amount)
 
+    remaining_amount = money(amount*number_of_stay)
+    balance = money(net_total-remaining_amount)
+    
+
     return {
         "amount": money(amount),
         "rate": money(rate),
@@ -48,6 +52,8 @@ def tong_tin_calculation(
         "gone_total": gone_total,
         "total": total,
         "net_total": net_total,
+        "remaining_to_repayment": remaining_amount,
+        "balance": balance,
     }
 
 # -------------------------
@@ -83,7 +89,7 @@ if __name__ == "__main__":
         def __init__(self):
             super().__init__()
             self.setWindowTitle("Tong Tin Calculator")
-            self.setFixedSize(420, 300)
+            self.setFixedSize(420, 340)
 
             layout = QGridLayout()
 
@@ -92,11 +98,11 @@ if __name__ == "__main__":
             self.amount_edit = QLineEdit("20")
             layout.addWidget(self.amount_edit, 0, 1)
 
-            layout.addWidget(QLabel("ចំនួនអ្នកបានដេញ:"), 1, 0)
+            layout.addWidget(QLabel("អិតិ:"), 1, 0)
             self.gone_edit = QLineEdit("")
             layout.addWidget(self.gone_edit, 1, 1)
 
-            layout.addWidget(QLabel("ចំនួនអ្នកនៅរស់:"), 2, 0)
+            layout.addWidget(QLabel("រស់:"), 2, 0)
             self.stay_edit = QLineEdit("")
             layout.addWidget(self.stay_edit, 2, 1)
 
@@ -139,6 +145,15 @@ if __name__ == "__main__":
             layout.addWidget(QLabel("សរុបដេញបាន - ក្បាល:"), 7, 0)
             self.net_total_val = QLabel("-")
             layout.addWidget(self.net_total_val, 7, 1)
+            
+            layout.addWidget(QLabel("សរុបប្រាក់ត្រូវសងត្រលប់:"), 8, 0)
+
+            self.remaining = QLabel(":")
+            layout.addWidget(self.remaining, 8, 1)
+
+            layout.addWidget(QLabel("សរុបសមតុល្យទទួលបាន:"), 9, 0)
+            self.balance = QLabel(":")
+            layout.addWidget(self.balance, 9, 1)
 
             self.setLayout(layout)
 
@@ -168,6 +183,8 @@ if __name__ == "__main__":
             # self.gone_total_val.setText(f"{res['gone_total']}")
             self.total_val.setText(f"{res['total']}")
             self.net_total_val.setText(f"{res['net_total']}")
+            self.remaining.setText(f"{res['remaining_to_repayment']}")
+            self.balance.setText(f"{res['balance']}")
 
         def clear(self):
             self.amount_edit.clear()
