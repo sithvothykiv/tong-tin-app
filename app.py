@@ -183,7 +183,7 @@ if __name__ == "__main__":
             # self.gone_total_val.setText(f"{res['gone_total']}")
             self.total_val.setText(f"{res['total']}")
             self.net_total_val.setText(f"{res['net_total']}")
-            self.remaining.setText(f"{res['remaining_to_repayment']}")
+            self.remaining.setText(f"{res['remaining_to_repayment']} =({self.stay_edit.text()} ថ្ងៃ x {res['amount']} )")
             self.balance.setText(f"{res['balance']}")
 
         def clear(self):
